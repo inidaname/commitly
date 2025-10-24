@@ -1,0 +1,347 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+  previewFeatures = ["postgresqlExtensions", "omitApi"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ActivityType {
+  GOAL_PROGRESS
+  MILESTONE_COMPLETED
+  GOAL_COMMENT
+  GOAL_LIKED
+}
+
+enum Privacy {
+  PUBLIC
+  PRIVATE
+  FRIENDS_ONLY
+}
+
+enum GoalStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+enum Role {
+  OWNER
+  MEMBER
+}
+
+enum ReactionType {
+  LIKE
+  CELEBRATE
+  INSPIRE
+}
+
+enum CelebrationType {
+  COMPLETION
+  STREAK
+  COMMUNITY_RECOGNITION
+}
+
+enum PasswordTokenStatus {
+  Used
+  Active
+  Expired
+}
+
+model User {
+  id              String            @id @default(cuid())
+  username        String            @unique
+  email           String            @unique
+  password        String
+  totalPoint      Int?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  celebrations    Celebration[]
+  collaborations  Collaboration[]
+  comments        Comment[]
+  followers       Follower[]        @relation("UserFollowers")
+  following       Follower[]        @relation("UserFollowing")
+  goals           Goal[]
+  passwordTokens  PasswordToken[]
+  points          Points[]
+  Profile         Profile?
+  reactions       Reaction[]
+  streaks         Streak[]
+  UserAchievement UserAchievement[]
+  ActivityUser    Activity[]        @relation("ActivityUser")
+  ActivityActor   Activity[]        @relation("ActivityActor")
+  Updates         Updates[]
+}
+
+model Collaboration {
+  id             String           @id @default(cuid())
+  goalId         String
+  userId         String
+  role           Role?            @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  goal           Goal             @relation(fields: [goalId], references: [id])
+  user           User             @relation(fields: [userId], references: [id])
+  Milestone      Milestone[]
+  completedSteps NextThreeSteps[] @relation("Actor")
+  createdSteps   NextThreeSteps[] @relation("Creator")
+  completedTodo  Todo[]           @relation("Actor")
+  createdTodo    Todo[]           @relation("Creator")
+}
+
+model Follower {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+  follower    User     @relation("UserFollowers", fields: [followerId], references: [id])
+  following   User     @relation("UserFollowing", fields: [followingId], references: [id])
+
+  @@unique([followerId, followingId])
+}
+
+model PasswordToken {
+  id        String               @id @default(cuid())
+  token     String
+  userId    String
+  status    PasswordTokenStatus? @default(Active)
+  expiresAt DateTime
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  User      User                 @relation(fields: [userId], references: [id])
+}
+
+model Goal {
+  id            String           @id @default(cuid())
+  title         String
+  description   String?          @db.Text // Added @db.Text for large text storage
+  ownerId       String
+  privacy       Privacy?         @default(PUBLIC)
+  dueDate       DateTime?
+  status        GoalStatus?      @default(IN_PROGRESS)
+  progress      Decimal?         @default(0) @db.Decimal(3, 2)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  aiSuggestions AISuggestion[]
+  celebrations  Celebration[]
+  collaborators Collaboration[]
+  comments      Comment[]
+  owner         User             @relation(fields: [ownerId], references: [id])
+  milestones    Milestone[]
+  nextSteps     NextThreeSteps[]
+  reactions     Reaction[]
+  todos         Todo[]
+  category      Category?        @relation(fields: [categoryId], references: [id])
+  categoryId    String?
+  // GoalCategory  GoalCategory[]
+  Activity      Activity[]
+}
+
+model GoalCategory {
+  id         String @id @default(cuid())
+  categoryId String
+  golaId     String
+}
+
+model Category {
+  id            String  @id @default(cuid())
+  name          String
+  description   String? @db.Text
+  subCategoryId String?
+  Goal          Goal[]
+}
+
+model Milestone {
+  id               String             @id @default(cuid())
+  goalId           String
+  title            String
+  creatorId        String
+  isCompleted      Boolean?           @default(false) // Renamed from isDone for consistency
+  description      String? // Explicitly marked as optional
+  dueDate          DateTime? // Explicitly marked as optional
+  createdBy        Collaboration      @relation(fields: [creatorId], references: [id])
+  goal             Goal               @relation(fields: [goalId], references: [id])
+  createdAt        DateTime           @default(now())
+  completedAt      DateTime? // Explicitly marked as optional
+  Todo             Todo[]
+  MilestoneUpdates MilestoneUpdates[]
+}
+
+model MilestoneUpdates {
+  id          String    @id @default(cuid())
+  updates     Updates   @relation(fields: [updatesId], references: [id])
+  updatesId   String
+  milestone   Milestone @relation(fields: [milestoneId], references: [id])
+  milestoneId String
+}
+
+model Todo {
+  id               String          @id @default(cuid())
+  title            String
+  dueDate          DateTime? // Explicitly marked as optional
+  creatorId        String
+  completedById    String?
+  isCompleted      Boolean?        @default(false) // Renamed from isDone for consistency
+  createdAt        DateTime        @default(now())
+  completedAt      DateTime? // Explicitly marked as optional
+  // ThreeSteps    ThreeSteps[]
+  completedBy      Collaboration?  @relation("Actor", fields: [completedById], references: [id])
+  createdBy        Collaboration   @relation("Creator", fields: [creatorId], references: [id])
+  goal             Goal?           @relation(fields: [goalId], references: [id])
+  goalId           String?
+  milestone        Milestone?      @relation(fields: [milestoneId], references: [id])
+  milestoneId      String?
+  NextThreeSteps   NextThreeSteps? @relation(fields: [nextThreeStepsId], references: [id])
+  nextThreeStepsId String?
+  updates          Updates?        @relation(fields: [updatesId], references: [id])
+  updatesId        String?
+}
+
+model NextThreeSteps {
+  id            String         @id @default(cuid())
+  goalId        String
+  description   String?
+  creatorId     String
+  completedById String?
+  isCompleted   Boolean?       @default(false) // Consistent naming and default value
+  createdAt     DateTime       @default(now())
+  completedAt   DateTime? // Explicitly marked as optional
+  completedBy   Collaboration? @relation("Actor", fields: [completedById], references: [id])
+  createdBy     Collaboration  @relation("Creator", fields: [creatorId], references: [id])
+  goal          Goal           @relation(fields: [goalId], references: [id])
+  ThreeSteps    Todo[]
+}
+
+// model ThreeSteps {
+//   id               String         @id @default(cuid())
+//   nextThreeStepsId String
+//   // todoId           String
+//   content          String
+//   isCompleted      Boolean?       @default(false) // Consistent naming and default value
+//   createdAt        DateTime       @default(now())
+//   completedAt      DateTime? // Explicitly marked as optional
+//   nextThreeSteps   NextThreeSteps @relation(fields: [nextThreeStepsId], references: [id])
+//   // todo             Todo           @relation(fields: [todoId], references: [id])
+// }
+
+model Reaction {
+  id        String       @id @default(cuid())
+  userId    String
+  goalId    String
+  type      ReactionType
+  createdAt DateTime     @default(now())
+  goal      Goal         @relation(fields: [goalId], references: [id])
+  user      User         @relation(fields: [userId], references: [id])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  userId    String
+  goalId    String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  goal      Goal     @relation(fields: [goalId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  achievementId String
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id])
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+
+  @@unique([userId, achievementId])
+}
+
+model Achievement {
+  id              String            @id @default(cuid())
+  title           String
+  description     String?           @db.Text // Added @db.Text for large text storage
+  createdAt       DateTime          @default(now())
+  icon            String?
+  UserAchievement UserAchievement[]
+}
+
+model Celebration {
+  id        String          @id @default(cuid())
+  userId    String
+  goalId    String
+  type      CelebrationType
+  createdAt DateTime        @default(now())
+  goal      Goal            @relation(fields: [goalId], references: [id])
+  user      User            @relation(fields: [userId], references: [id])
+}
+
+model Streak {
+  id          String   @id @default(cuid())
+  userId      String
+  daysCount   Int      @default(0)
+  lastUpdated DateTime @default(now())
+  isActive    Boolean? @default(true)
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model AISuggestion {
+  id        String   @id @default(cuid())
+  goalId    String
+  content   String   @db.Text // Added @db.Text for large text storage
+  createdAt DateTime @default(now())
+  goal      Goal     @relation(fields: [goalId], references: [id])
+}
+
+model Points {
+  id          String   @id @default(cuid())
+  totalPoints Int
+  userId      String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Profile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  avatarUrl String?
+  bio       String?
+  fullName  String
+  location  String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Activity {
+  id        String       @id @default(uuid())
+  userId    String
+  actorId   String?
+  goalId    String?
+  type      ActivityType
+  message   String       @db.Text
+  createdAt DateTime     @default(now())
+  user      User         @relation("ActivityUser", fields: [userId], references: [id])
+  actor     User?        @relation("ActivityActor", fields: [actorId], references: [id])
+  goal      Goal?        @relation(fields: [goalId], references: [id])
+}
+
+model Updates {
+  id               String             @id @default(uuid())
+  oldProgress      Decimal?           @default(0) @db.Decimal(3, 2)
+  newProgress      Decimal?           @default(0) @db.Decimal(3, 2)
+  note             String?            @db.Text
+  date             DateTime           @default(now())
+  updatedBy        User               @relation(fields: [userId], references: [id])
+  userId           String
+  CompletedTodos   Todo[]
+  MilestoneUpdates MilestoneUpdates[]
+}

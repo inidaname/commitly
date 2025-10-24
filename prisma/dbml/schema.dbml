@@ -1,0 +1,369 @@
+//// ------------------------------------------------------
+//// THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+//// ------------------------------------------------------
+
+Table User {
+  id String [pk]
+  username String [unique, not null]
+  email String [unique, not null]
+  password String [not null]
+  totalPoint Int
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  celebrations Celebration [not null]
+  collaborations Collaboration [not null]
+  comments Comment [not null]
+  followers Follower [not null]
+  following Follower [not null]
+  goals Goal [not null]
+  passwordTokens PasswordToken [not null]
+  points Points [not null]
+  Profile Profile
+  reactions Reaction [not null]
+  streaks Streak [not null]
+  UserAchievement UserAchievement [not null]
+  ActivityUser Activity [not null]
+  ActivityActor Activity [not null]
+}
+
+Table Collaboration {
+  id String [pk]
+  goalId String [not null]
+  userId String [not null]
+  role Role [default: 'MEMBER']
+  createdAt DateTime [default: `now()`, not null]
+  goal Goal [not null]
+  user User [not null]
+  Milestone Milestone [not null]
+  completedSteps NextThreeSteps [not null]
+  createdSteps NextThreeSteps [not null]
+  completedTodo Todo [not null]
+  createdTodo Todo [not null]
+}
+
+Table Follower {
+  id String [pk]
+  followerId String [not null]
+  followingId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  follower User [not null]
+  following User [not null]
+
+  indexes {
+    (followerId, followingId) [unique]
+  }
+}
+
+Table PasswordToken {
+  id String [pk]
+  token String [not null]
+  userId String [not null]
+  status PasswordTokenStatus [default: 'Active']
+  expiresAt DateTime [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  User User [not null]
+}
+
+Table Goal {
+  id String [pk]
+  title String [not null]
+  description String
+  ownerId String [not null]
+  privacy Privacy [default: 'PUBLIC']
+  dueDate DateTime
+  status GoalStatus [default: 'IN_PROGRESS']
+  progress Decimal [default: 0]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  aiSuggestions AISuggestion [not null]
+  celebrations Celebration [not null]
+  collaborators Collaboration [not null]
+  comments Comment [not null]
+  owner User [not null]
+  milestones Milestone [not null]
+  nextSteps NextThreeSteps [not null]
+  reactions Reaction [not null]
+  todos Todo [not null]
+  category Category
+  categoryId String
+  Activity Activity [not null]
+}
+
+Table GoalCategory {
+  id String [pk]
+  categoryId String [not null]
+  golaId String [not null]
+}
+
+Table Category {
+  id String [pk]
+  name String [not null]
+  description String
+  subCategoryId String
+  Goal Goal [not null]
+}
+
+Table Milestone {
+  id String [pk]
+  goalId String [not null]
+  title String [not null]
+  creatorId String [not null]
+  isCompleted Boolean [default: false]
+  description String
+  dueDate DateTime
+  createdBy Collaboration [not null]
+  goal Goal [not null]
+  createdAt DateTime [default: `now()`, not null]
+  completedAt DateTime
+}
+
+Table Todo {
+  id String [pk]
+  goalId String [not null]
+  title String [not null]
+  dueDate DateTime
+  creatorId String [not null]
+  completedById String
+  isCompleted Boolean [default: false]
+  createdAt DateTime [default: `now()`, not null]
+  completedAt DateTime
+  completedBy Collaboration
+  createdBy Collaboration [not null]
+  goal Goal [not null]
+  NextThreeSteps NextThreeSteps
+  nextThreeStepsId String
+}
+
+Table NextThreeSteps {
+  id String [pk]
+  goalId String [not null]
+  description String
+  creatorId String [not null]
+  completedById String
+  isCompleted Boolean [default: false]
+  createdAt DateTime [default: `now()`, not null]
+  completedAt DateTime
+  completedBy Collaboration
+  createdBy Collaboration [not null]
+  goal Goal [not null]
+  ThreeSteps Todo [not null]
+}
+
+Table Reaction {
+  id String [pk]
+  userId String [not null]
+  goalId String [not null]
+  type ReactionType [not null]
+  createdAt DateTime [default: `now()`, not null]
+  goal Goal [not null]
+  user User [not null]
+}
+
+Table Comment {
+  id String [pk]
+  userId String [not null]
+  goalId String [not null]
+  content String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  goal Goal [not null]
+  user User [not null]
+}
+
+Table UserAchievement {
+  id String [pk]
+  userId String [not null]
+  achievementId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  user User [not null]
+  achievement Achievement [not null]
+
+  indexes {
+    (userId, achievementId) [unique]
+  }
+}
+
+Table Achievement {
+  id String [pk]
+  title String [not null]
+  description String
+  createdAt DateTime [default: `now()`, not null]
+  icon String
+  UserAchievement UserAchievement [not null]
+}
+
+Table Celebration {
+  id String [pk]
+  userId String [not null]
+  goalId String [not null]
+  type CelebrationType [not null]
+  createdAt DateTime [default: `now()`, not null]
+  goal Goal [not null]
+  user User [not null]
+}
+
+Table Streak {
+  id String [pk]
+  userId String [not null]
+  daysCount Int [not null, default: 0]
+  lastUpdated DateTime [default: `now()`, not null]
+  isActive Boolean [default: true]
+  user User [not null]
+}
+
+Table AISuggestion {
+  id String [pk]
+  goalId String [not null]
+  content String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  goal Goal [not null]
+}
+
+Table Points {
+  id String [pk]
+  totalPoints Int [not null]
+  userId String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  user User [not null]
+}
+
+Table Profile {
+  id String [pk]
+  userId String [unique, not null]
+  avatarUrl String
+  bio String
+  fullName String [not null]
+  location String
+  website String
+  createdAt DateTime [default: `now()`, not null]
+  updatedAt DateTime [not null]
+  user User [not null]
+}
+
+Table Activity {
+  id String [pk]
+  userId String [not null]
+  actorId String
+  goalId String
+  type ActivityType [not null]
+  message String [not null]
+  createdAt DateTime [default: `now()`, not null]
+  user User [not null]
+  actor User
+  goal Goal
+}
+
+Table Actor {
+  completedstepsId String [ref: > NextThreeSteps.id]
+  completedtodoId String [ref: > Todo.id]
+}
+
+Table Creator {
+  createdstepsId String [ref: > NextThreeSteps.id]
+  createdtodoId String [ref: > Todo.id]
+}
+
+Enum ActivityType {
+  GOAL_PROGRESS
+  MILESTONE_COMPLETED
+  GOAL_COMMENT
+  GOAL_LIKED
+}
+
+Enum Privacy {
+  PUBLIC
+  PRIVATE
+  FRIENDS_ONLY
+}
+
+Enum GoalStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABANDONED
+}
+
+Enum Role {
+  OWNER
+  MEMBER
+}
+
+Enum ReactionType {
+  LIKE
+  CELEBRATE
+  INSPIRE
+}
+
+Enum CelebrationType {
+  COMPLETION
+  STREAK
+  COMMUNITY_RECOGNITION
+}
+
+Enum PasswordTokenStatus {
+  Used
+  Active
+  Expired
+}
+
+Ref: Collaboration.goalId > Goal.id
+
+Ref: Collaboration.userId > User.id
+
+Ref: Follower.followerId > User.id
+
+Ref: Follower.followingId > User.id
+
+Ref: PasswordToken.userId > User.id
+
+Ref: Goal.ownerId > User.id
+
+Ref: Goal.categoryId > Category.id
+
+Ref: Milestone.creatorId > Collaboration.id
+
+Ref: Milestone.goalId > Goal.id
+
+Ref: Todo.completedById > Collaboration.id
+
+Ref: Todo.creatorId > Collaboration.id
+
+Ref: Todo.goalId > Goal.id
+
+Ref: Todo.nextThreeStepsId > NextThreeSteps.id
+
+Ref: NextThreeSteps.completedById > Collaboration.id
+
+Ref: NextThreeSteps.creatorId > Collaboration.id
+
+Ref: NextThreeSteps.goalId > Goal.id
+
+Ref: Reaction.goalId > Goal.id
+
+Ref: Reaction.userId > User.id
+
+Ref: Comment.goalId > Goal.id
+
+Ref: Comment.userId > User.id
+
+Ref: UserAchievement.userId > User.id
+
+Ref: UserAchievement.achievementId > Achievement.id
+
+Ref: Celebration.goalId > Goal.id
+
+Ref: Celebration.userId > User.id
+
+Ref: Streak.userId > User.id
+
+Ref: AISuggestion.goalId > Goal.id
+
+Ref: Points.userId > User.id
+
+Ref: Profile.userId - User.id
+
+Ref: Activity.userId > User.id
+
+Ref: Activity.actorId > User.id
+
+Ref: Activity.goalId > Goal.id

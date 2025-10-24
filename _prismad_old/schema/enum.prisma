@@ -1,0 +1,34 @@
+enum Privacy {
+  PUBLIC       @map("Public")
+  PRIVATE      @map("Private")
+  FRIENDS_ONLY @map("Friends Only")
+}
+
+enum GoalStatus {
+  IN_PROGRESS @map("In Progress")
+  COMPLETED   @map("Completed")
+  ABANDONED   @map("Abandoned")
+}
+
+enum Role {
+  OWNER  @map("Owner")
+  MEMBER @map("Member")
+}
+
+enum ReactionType {
+  LIKE      @map("Like")
+  CELEBRATE @map("Celebrate")
+  INSPIRE   @map("Inspire")
+}
+
+enum CelebrationType {
+  COMPLETION            @map("Completion")
+  STREAK                @map("Streak")
+  COMMUNITY_RECOGNITION @map("Community Recognition")
+}
+
+enum PasswordTokenStatus {
+  Used
+  Active
+  Expired
+}

@@ -1,0 +1,67 @@
+name: Build and Deploy Commitly API
+
+on:
+  push:
+    branches:
+      - staging
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v2
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build project
+        run: npm run build:ts
+
+      - uses: actions/checkout@v3
+      - name: Setup Rsync
+        uses: GuillaumeFalourd/setup-rsync@main
+        with:
+          ssh_key: ${{ secrets.SERVER_SSH_KEY }}
+      - run: rsync --version
+
+      - name: Deploy API to Server
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          ENVS_DETAIL: ${{ vars.ENV_DETAILS }}
+        run: |
+          # Create .ssh directory
+          mkdir -p /Users/hassansani/.ssh
+
+          # Save the SSH private key to a file
+          # echo "$SSH_PRIVATE_KEY" > /Users/hassansani/.ssh/id_rsa
+          # chmod 600 /Users/hassansani/.ssh/id_rsa
+          # chmod 700 /Users/hassansani/.ssh
+
+          # Add the remote server to known hosts
+          # ssh-keyscan -H  "$SSH_PRIVATE_KEY" >> /Users/hassansani/.ssh/known_hosts
+
+          # sudo apt update && sudo apt install -y rsync
+
+          # Create .env file with environment details
+          echo $(cat ./envfile) > .env
+
+          # Rsync the Go binary and other project files
+          rsync -avz --delete --progress --exclude=node_modules --exclude=.git --exclude=src --exclude=tsconfig.json ./ ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/home/${{ secrets.SERVER_USER }}/apps/commitly/api
+
+          # Transfer .env directly to the target directory
+          scp .env ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/home/${{ secrets.SERVER_USER }}/apps/commitly/api/.env
+
+          # Optionally, restart the commitly api service
+          ssh ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << 'EOF'
+            cd /home/${{ secrets.SERVER_USER }}/apps/commitly/api
+            npm install
+            npm run generate
+            ~/.npm-packages/bin/pm2 restart commitly-api || ~/.npm-packages/bin/pm2 start npm --name "commitly-api" -- run start
+          EOF

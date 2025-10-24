@@ -1,0 +1,62 @@
+model Reaction {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  goalId    String
+  goal      Goal         @relation(fields: [goalId], references: [id])
+  type      ReactionType
+  createdAt DateTime     @default(now())
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  title       String
+  description String?
+  createdAt   DateTime @default(now())
+}
+
+model Celebration {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id])
+  goalId    String
+  goal      Goal            @relation(fields: [goalId], references: [id])
+  type      CelebrationType
+  createdAt DateTime        @default(now())
+}
+
+model Streak {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  daysCount   Int      @default(0)
+  lastUpdated DateTime @default(now())
+}
+
+model AISuggestion {
+  id        String   @id @default(cuid())
+  goalId    String
+  goal      Goal     @relation(fields: [goalId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Points {
+  id          String   @id @default(cuid())
+  totalPoints Int
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  createdAt   DateTime @default(now())
+}

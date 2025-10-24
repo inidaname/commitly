@@ -1,0 +1,75 @@
+model Goal {
+  id            String           @id @default(cuid())
+  title         String
+  description   String?
+  ownerId       String
+  owner         User             @relation(fields: [ownerId], references: [id])
+  privacy       Privacy?         @default(PUBLIC)
+  dueDate       DateTime?
+  status        GoalStatus?      @default(IN_PROGRESS)
+  milestones    Milestone[]
+  todos         Todo[]
+  reactions     Reaction[]
+  comments      Comment[]
+  collaborators Collaboration[]
+  aiSuggestions AISuggestion[]
+  nextSteps     NextThreeSteps[]
+  celebrations  Celebration[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+}
+
+model Milestone {
+  id          String        @id @default(cuid())
+  goalId      String
+  goal        Goal          @relation(fields: [goalId], references: [id])
+  title       String
+  createdBy   Collaboration @relation(fields: [creatorId], references: [id])
+  creatorId   String
+  isDone      Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  completedAt DateTime      @updatedAt
+}
+
+model Todo {
+  id            String         @id @default(cuid())
+  goalId        String
+  goal          Goal           @relation(fields: [goalId], references: [id])
+  title         String
+  dueDate       DateTime?
+  createdBy     Collaboration  @relation(fields: [creatorId], references: [id], name: "Creator")
+  creatorId     String
+  completedBy   Collaboration? @relation(fields: [completedById], references: [id], name: "Actor")
+  completedById String?
+  ThreeSteps    ThreeSteps[]
+  isDone        Boolean?       @default(false)
+  createdAt     DateTime       @default(now())
+  completedAt   DateTime?
+}
+
+model NextThreeSteps {
+  id            String        @id @default(cuid())
+  goalId        String
+  goal          Goal          @relation(fields: [goalId], references: [id])
+  description   String
+  ThreeSteps    ThreeSteps[]
+  createdBy     Collaboration @relation(fields: [creatorId], references: [id], name: "Creator")
+  creatorId     String
+  completedBy   Collaboration @relation(fields: [completedById], references: [id], name: "Actor")
+  completedById String
+  isCompleted   Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  completedAt   DateTime      @updatedAt
+}
+
+model ThreeSteps {
+  id               String         @id @default(cuid())
+  nextThreeSteps   NextThreeSteps @relation(fields: [nextThreeStepsId], references: [id])
+  nextThreeStepsId String
+  todo             Todo           @relation(fields: [todoId], references: [id])
+  todoId           String
+  content          String
+  isCompleted      Boolean        @default(false)
+  createdAt        DateTime       @default(now())
+  completedAt      DateTime       @updatedAt
+}

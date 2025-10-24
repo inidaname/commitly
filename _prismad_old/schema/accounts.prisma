@@ -1,0 +1,70 @@
+model User {
+  id             String          @id @default(cuid())
+  username       String          @unique
+  email          String          @unique
+  password       String
+  avatarUrl      String?
+  bio            String?
+  goals          Goal[]
+  collaborations Collaboration[]
+  reactions      Reaction[]
+  comments       Comment[]
+  followers      Follower[]      @relation("UserFollowers")
+  following      Follower[]      @relation("UserFollowing")
+  achievements   Achievement[]
+  streaks        Streak[]
+  celebrations   Celebration[]
+  totalPoint     Int?
+  points         Points[]
+  passwordTokens PasswordToken[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  // requester      Friends[]       @relation("Requester")
+  // addressee      Friends[]       @relation("Addressee")
+}
+
+model Collaboration {
+  id             String           @id @default(cuid())
+  goalId         String
+  goal           Goal             @relation(fields: [goalId], references: [id])
+  userId         String
+  user           User             @relation(fields: [userId], references: [id])
+  createdSteps   NextThreeSteps[] @relation("Creator")
+  completedSteps NextThreeSteps[] @relation("Actor")
+  role           Role             @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  createdTodo    Todo[]           @relation("Creator")
+  completedTodo  Todo[]           @relation("Actor")
+  Milestone      Milestone[]
+}
+
+model Follower {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  follower    User     @relation(fields: [followerId], references: [id], name: "UserFollowers")
+  following   User     @relation(fields: [followingId], references: [id], name: "UserFollowing")
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+}
+
+// model Friends {
+//   id          String   @id @default(cuid())
+//   requesterId String
+//   addresseeId String
+//   requester   User     @relation(fields: [requesterId], references: [id], name: "Requester")
+//   addressee   User     @relation(fields: [addresseeId], references: [id], name: "Addressee")
+//   createdAt   DateTime @default(now())
+// }
+
+model PasswordToken {
+  id        String               @id @default(cuid())
+  token     String
+  User      User                 @relation(fields: [userId], references: [id])
+  userId    String
+  status    PasswordTokenStatus? @default(Active)
+  expiresAt DateTime
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+}
